@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>和平年 · Sprunki 同人音乐游戏</title>
+<style>
+  :root{
+    --bg:#0e0f14;--panel:#191b24;--panel2:#232634;--line:#34384a;--text:#eceef5;--muted:#9aa0b5;
+    --gold:#ffcf5a;--pink:#ff8fc0;--cyan:#5fd0ff;--purple:#b68cff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(1100px 600px at 50% -10%,#252040 0%,var(--bg) 62%);
+    color:var(--text);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+  /* 顶部 */
+  .top{display:flex;align-items:center;justify-content:space-between;padding:16px 26px;border-bottom:1px solid var(--line);
+    background:#12141ccc;backdrop-filter:blur(8px);position:sticky;top:0;z-index:30;flex-wrap:wrap;gap:12px}
+  .brand h1{font-size:22px;letter-spacing:1px}
+  .brand h1 span{background:linear-gradient(90deg,var(--gold),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand p{font-size:12px;color:var(--muted);margin-top:2px}
+  .ctrls{display:flex;gap:8px;flex-wrap:wrap}
+  button{font-family:inherit;cursor:pointer}
+  .btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;transition:.2s}
+  .btn:hover{border-color:var(--gold);color:var(--gold)}
+  .btn.primary{background:linear-gradient(135deg,#ffcf5a,#ff9f43);color:#1a1200;border:none;font-weight:700}
+  .btn.on{border-color:var(--gold);color:var(--gold)}
+  .stage{max-width:1200px;margin:0 auto;padding:22px 20px 30px}
+  /* 提示条 */
+  .tip{background:#1b1d2a;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:0 10px 10px 0;
+    padding:10px 16px;font-size:13px;color:#c7cadd;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .tip b{color:var(--gold)}
+  .tip .progress{color:var(--pink);font-weight:700}
+  /* 音轨区 */
+  .board{background:linear-gradient(180deg,#1a1c28,#141620);border:1px solid var(--line);border-radius:20px;padding:24px 20px 28px;position:relative;overflow:hidden}
+  .board::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 200px at 50% 0%,#ffffff08,transparent);pointer-events:none}
+  .slots{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:24px;position:relative}
+  .slot{width:112px;height:170px;border-radius:16px;background:#0d0e15;border:2px dashed #41465c;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;position:relative;transition:.2s;overflow:hidden}
+  .slot.dragover{border-color:var(--gold);background:#2a2415;transform:scale(1.04)}
+  .slot .placeholder{color:#545a72;font-size:34px}
+  .slot .placeholder-txt{color:#4e5468;font-size:11px;margin-top:6px}
+  .slot img{width:100%;height:140px;object-fit:contain;filter:drop-shadow(0 6px 10px #0008)}
+  .slot .sname{font-size:11px;color:var(--muted);margin-top:2px;background:#0009;padding:1px 7px;border-radius:8px;z-index:2}
+  .slot .mute{position:absolute;top:5px;right:5px;background:#000a;border:1px solid var(--line);color:var(--text);border-radius:6px;
+    font-size:10px;padding:2px 6px;z-index:3;display:none}
+  .slot.filled:hover .mute{display:block}
+  .slot.filled{border-style:solid;border-color:#5a6079}
+  .slot.playing{box-shadow:0 0 0 2px var(--gold),0 0 24px #ffcf5a55}
+  /* 类别行 */
+  .sect-title{font-size:13px;color:var(--muted);margin:16px 0 10px;display:flex;align-items:center;gap:8px}
+  .sect-title i{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .pool{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .char{width:74px;cursor:grab;user-select:none;text-align:center;transition:.15s}
+  .char:hover{transform:translateY(-4px)}
+  .char.dragging{opacity:.4}
+  .char .thumb{height:96px;background:#0c0d13;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .char .thumb img{height:100%;width:100%;object-fit:contain;pointer-events:none}
+  .char .lbl{font-size:10px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .char.used{opacity:.32;pointer-events:none;filter:grayscale(1)}
+  /* 彩蛋动画层 */
+  .overlay{position:fixed;inset:0;background:#07080ecc;backdrop-filter:blur(6px);z-index:60;display:none;align-items:center;justify-content:center;padding:20px}
+  .overlay.show{display:flex}
+  .scene-box{background:linear-gradient(160deg,#22243a,#141622);border:1px solid var(--line);border-radius:22px;max-width:820px;width:100%;
+    padding:30px;text-align:center;position:relative;box-shadow:0 30px 80px #000a}
+  .scene-box .badge{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--gold);color:#1a1200;font-size:12px;
+    font-weight:700;padding:5px 16px;border-radius:20px;white-space:nowrap}
+  .scene-box .badge.official{background:var(--pink)} .scene-box .badge.fanon{background:var(--purple);color:#fff}
+  .actors{display:flex;justify-content:center;align-items:flex-end;gap:20px;min-height:240px;margin:10px 0 18px;position:relative}
+  .actor{position:relative;width:150px}
+  .actor img{width:100%;height:230px;object-fit:contain;filter:drop-shadow(0 10px 14px #000a)}
+  .actor.bounce{animation:bounce .6s ease-in-out infinite alternate}
+  .actor.lean{animation:lean 1s ease-in-out infinite alternate}
+  .actor.shy{animation:shy .8s ease-in-out infinite alternate}
+  .actor.hero{animation:hero 1.2s ease-in-out infinite alternate}
+  @keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-16px) rotate(-4deg)}}
+  @keyframes lean{from{transform:translateX(0)}to{transform:translateX(14px)}}
+  @keyframes shy{from{transform:translateX(0)}to{transform:translateX(10px) rotate(5deg)}}
+  @keyframes hero{from{transform:scale(1)}to{transform:scale(1.06)}}
+  .bubble{position:absolute;top:-6px;background:#fff;color:#1a1a22;font-size:12px;padding:7px 12px;border-radius:12px;max-width:170px;
+    box-shadow:0 6px 16px #0006;animation:pop .3s ease}
+  .bubble::after{content:"";position:absolute;bottom:-8px;left:24px;border:6px solid transparent;border-top-color:#fff}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .heart{position:absolute;font-size:22px;animation:float 1.6s ease-out forwards;pointer-events:none}
+  @keyframes float{0%{transform:translateY(0) scale(.5);opacity:1}100%{transform:translateY(-90px) scale(1.3);opacity:0}}
+  .caption{font-size:15px;color:#e8eaf2;min-height:44px;line-height:1.5}
+  .caption .who{color:var(--gold);font-weight:700}
+  .scene-dots{display:flex;gap:6px;justify-content:center;margin-top:14px}
+  .scene-dots i{width:7px;height:7px;border-radius:50%;background:#4a4e60;transition:.2s}
+  .scene-dots i.active{background:var(--gold);transform:scale(1.3)}
+  .skip{position:absolute;bottom:8px;right:14px;font-size:11px;color:var(--muted);background:none;border:none}
+  .skip:hover{color:var(--gold)}
+  /* 图鉴 */
+  .book{position:fixed;inset:0;background:#07080ee8;z-index:70;display:none;overflow:auto;padding:40px 20px}
+  .book.show{display:block}
+  .book-inner{max-width:900px;margin:0 auto}
+  .book h2{font-size:26px;margin-bottom:6px;text-align:center}
+  .book h2 span{color:var(--gold)}
+  .book .sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:24px}
+  .egg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+  .egg{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;opacity:.45}
+  .egg.got{opacity:1;border-color:var(--gold)}
+  .egg .icon{font-size:24px;margin-bottom:6px}
+  .egg h4{font-size:14px;margin-bottom:4px}
+  .egg p{font-size:11px;color:var(--muted);line-height:1.5}
+  .egg .combo{font-size:10px;color:var(--gold);margin-top:6px}
+  .close-x{display:block;margin:20px auto 0}
+  /* 解锁提示 */
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(100px);background:linear-gradient(135deg,#ffcf5a,#ff9f43);
+    color:#1a1200;padding:12px 22px;border-radius:12px;font-size:14px;font-weight:700;z-index:90;opacity:0;transition:.35s;box-shadow:0 10px 30px #0007}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  @media(max-width:600px){.slot{width:88px;height:150px}.slot img{height:122px}.actor{width:110px}.actor img{height:170px}.scene-box{padding:22px 16px}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">
+    <h1>《<span>和平年</span>》</h1>
+    <p>拖拽角色到音轨 → 自由编排 → 凑齐组合看彩蛋</p>
+  </div>
+  <div class="ctrls">
+    <button class="btn primary" id="playBtn">▶ 开始演奏</button>
+    <button class="btn" id="soundBtn">🔊 音效开</button>
+    <button class="btn" id="bookBtn">📖 彩蛋图鉴 <span id="eggCount">0/9</span></button>
+    <button class="btn" id="clearBtn">清空音轨</button>
+    <button class="btn" id="finaleBtn">🎼 全员合奏</button>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="tip">
+    <span>💡 <b>玩法：</b>把下方角色拖到音轨上，随时点击 <b>🔇</b> 静音或拖走。凑齐特定组合会自动播放<b>彩蛋动画</b>。</span>
+    <span class="progress">已发现彩蛋 <span id="tipCount">0</span> / 9</span>
+  </div>
+
+  <div class="board">
+    <div class="slots" id="slots"></div>
+    <div id="poolArea"></div>
+  </div>
+</div>
+
+<!-- 彩蛋动画层 -->
+<div class="overlay" id="overlay">
+  <div class="scene-box" id="sceneBox">
+    <div class="badge" id="sceneBadge">彩蛋</div>
+    <div class="actors" id="sceneActors"></div>
+    <div class="caption" id="sceneCaption"></div>
+    <div class="scene-dots" id="sceneDots"></div>
+    <button class="skip" id="skipBtn">跳过 ››</button>
+  </div>
+</div>
+
+<!-- 图鉴 -->
+<div class="book" id="book">
+  <div class="book-inner">
+    <h2>📖 <span>彩蛋图鉴</span></h2>
+    <p class="sub">凑齐组合、看过动画的彩蛋会自动收录</p>
+    <div class="egg-grid" id="eggGrid"></div>
+    <button class="btn close-x" id="closeBook">关闭图鉴</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 数据 ============ */
+const CATS = {
+  beats:{name:'节拍 Beats',color:'#ff9d3a'},
+  effects:{name:'音效 Effects',color:'#9aa2b8'},
+  melodies:{name:'旋律 Melodies',color:'#b46bff'},
+  vocals:{name:'人声 Vocals',color:'#4fd1ff'}
+};
+// kind 决定合成音色，freq 决定音高，steps 是 16 步循环里发声的位置
+const ROLES = [
+  // Beats
+  {id:'oren',name:'Oren',cn:'奥伦',cat:'beats',img:'01_Oren.gif',kind:'kick',steps:[0,4,8,12]},
+  {id:'raddy',name:'Raddy',cn:'瑞迪',cat:'beats',img:'02_Raddy.gif',kind:'snare',steps:[4,12]},
+  {id:'clukr',name:'Clukr',cn:'克拉克',cat:'beats',img:'03_Clukr.gif',kind:'hat',steps:[0,2,4,6,8,10,12,14]},
+  {id:'funbot',name:'Fun Bot',cn:'快乐机器人',cat:'beats',img:'04_FunBot.gif',kind:'kick',steps:[0,3,6,8,11,14]},
+  {id:'vineria',name:'Vineria',cn:'维内利娅',cat:'beats',img:'05_Vineria.gif',kind:'shaker',steps:[2,6,10,14]},
+  // Effects
+  {id:'gray',name:'Gray',cn:'格雷',cat:'effects',img:'06_Gray.gif',kind:'bass',freq:110,steps:[0,3,6,8,11,14]},
+  {id:'brud',name:'brud',cn:'布鲁德',cat:'effects',img:'07_Brud.gif',kind:'boop',freq:150,steps:[0,6,12]},
+  {id:'garnold',name:'Garnold',cn:'格诺德',cat:'effects',img:'08_Garnold.gif',kind:'metal',steps:[0,8]},
+  {id:'owakcx',name:'OWAKCX',cn:'奥瓦克斯',cat:'effects',img:'09_OWAKCX.gif',kind:'noise',steps:[2,5,10,13]},
+  {id:'sky',name:'Sky',cn:'小天',cat:'effects',img:'10_Sky.gif',kind:'bell',freq:880,steps:[0,7,12]},
+  // Melodies
+  {id:'sun',name:'Mr. Sun',cn:'太阳先生',cat:'melodies',img:'11_MrSun.gif',kind:'tone',freq:523,steps:[0,4,8,12]},
+  {id:'durple',name:'Durple',cn:'德普勒',cat:'melodies',img:'12_Durple.gif',kind:'tone',freq:392,steps:[2,6,10,14]},
+  {id:'tree',name:'Mr. Tree',cn:'树先生',cat:'melodies',img:'13_MrTree.gif',kind:'tone',freq:262,steps:[0,8]},
+  {id:'simon',name:'Simon',cn:'西蒙',cat:'melodies',img:'14_Simon.gif',kind:'tone',freq:587,steps:[0,3,6,10,12]},
+  {id:'tunner',name:'Tunner',cn:'特纳',cat:'melodies',img:'15_Tunner.gif',kind:'bell',freq:659,steps:[0,6,12]},
+  // Vocals
+  {id:'computer',name:'Mr. Fun Computer',cn:'电脑先生',cat:'vocals',img:'16_MrFunComputer.gif',kind:'voice',freq:330,steps:[0,8]},
+  {id:'wenda',name:'Wenda',cn:'温达',cat:'vocals',img:'17_Wenda.gif',kind:'voice',freq:494,steps:[0,4,8,12]},
+  {id:'pinki',name:'Pinki',cn:'萍琪',cat:'vocals',img:'18_Pinki.gif',kind:'voice',freq:659,steps:[0,3,6,9,12]},
+  {id:'jevin',name:'Jevin',cn:'杰文',cat:'vocals',img:'19_Jevin.gif',kind:'voice',freq:220,steps:[0,8]},
+  {id:'black',name:'Black',cn:'布莱克',cat:'vocals',img:'20_Black.gif',kind:'bass',freq:82,steps:[0,6,12]}
+];
+const roleById = id => ROLES.find(r=>r.id===id);
+
+/* ============ 彩蛋定义 ============ */
+// scenes: 每幕 {actors:[{id,cls,bubble}], caption:[{who,text}] 或 text, hearts, dur}
+const EGGS = [
+  {
+    id:'pw',title:'甜蜜动画',badge:'官方 CP · Pinki & Oren',badgeCls:'official',icon:'💗',
+    combo:['pinki','oren'],comboTxt:'Pinki + Oren',
+    scenes:[
+      {actors:[{id:'pinki',cls:'bounce'},{id:'oren',cls:''}],text:'Pinki 蹦跳着凑到 Oren 身边…',dur:2400},
+      {actors:[{id:'pinki',cls:''},{id:'oren',cls:''}],text:'Oren 摘下一边耳机，递给了她',bubbleOn:1,bubble:'🎧 要听吗？',dur:2400},
+      {actors:[{id:'pinki',cls:'bounce'},{id:'oren',cls:'lean'}],text:'两人共享一副耳机，随节奏轻轻摇晃',hearts:true,dur:2600},
+      {actors:[{id:'pinki',cls:'bounce'},{id:'oren',cls:'shy'}],text:'Pinki 拉着 Oren 的手晃来晃去——Oren 面无表情，触角却在抖',dur:2800},
+      {actors:[{id:'pinki',cls:'bounce'},{id:'oren',cls:'hero'}],text:'结尾：Pinki 亲了下 Oren 的脸 ♥',hearts:true,dur:2600}
+    ]
+  },
+  {
+    id:'gw',title:'微妙靠近',badge:'同人 CP · Gray & Wenda',badgeCls:'fanon',icon:'🖤',
+    combo:['gray','wenda'],comboTxt:'Gray + Wenda',
+    scenes:[
+      {actors:[{id:'gray',cls:''},{id:'wenda',cls:''}],text:'两人各自演奏，谁也不看谁，气氛有点尴尬…',dur:2600},
+      {actors:[{id:'gray',cls:''},{id:'wenda',cls:'shy'}],text:'Wenda 悄悄往 Gray 那边挪了一点',bubbleOn:1,bubble:'……喂。',dur:2600},
+      {actors:[{id:'gray',cls:''},{id:'wenda',cls:'lean'}],text:'她收起刀，随手递给他一样东西',bubbleOn:0,bubble:'…给。',dur:2600},
+      {actors:[{id:'gray',cls:'hero'},{id:'wenda',cls:''}],text:'Gray 难得地、极轻微地笑了一下——',dur:2600},
+      {actors:[{id:'gray',cls:''},{id:'wenda',cls:'shy'}],text:'Wenda 愣住，别过脸去。谁也没说话，但站得更近了。',hearts:true,dur:3000}
+    ]
+  },
+  {
+    id:'bgw',title:'Black 撮合',badge:'重点剧情 · 老父亲式撮合',badgeCls:'',icon:'🎩',
+    combo:['black','gray','wenda'],comboTxt:'Black + Gray + Wenda',
+    scenes:[
+      {actors:[{id:'gray',cls:''},{id:'black',cls:'hero'},{id:'wenda',cls:''}],text:'Black 缓步走到两人中间，礼帽微抬，露出温和的笑',dur:2600},
+      {actors:[{id:'gray',cls:''},{id:'black',cls:''},{id:'wenda',cls:''}],text:'Black：我只是觉得，你们的声音很搭。',bubbleOn:1,bubble:'二位，请。',dur:2800},
+      {actors:[{id:'gray',cls:'lean'},{id:'black',cls:''},{id:'wenda',cls:'lean'}],text:'一个"请"的手势，把两人往一起引——',dur:2600},
+      {actors:[{id:'gray',cls:'shy'},{id:'wenda',cls:'shy'}],text:'Gray 和 Wenda 被推到一起，僵住、对视、各自别开脸',bubbleOn:0,bubble:'……',dur:2800},
+      {actors:[{id:'gray',cls:''},{id:'black',cls:'hero'},{id:'wenda',cls:''}],text:'Black 满意地点头，悄悄退到背景里，深藏功与名。两人谁也没走开。',hearts:true,dur:3200}
+    ]
+  },
+  {id:'cg',title:'造物日常',badge:'朋友组合',badgeCls:'',icon:'⚙️',combo:['clukr','garnold'],comboTxt:'Clukr + Garnold',
+    scenes:[
+      {actors:[{id:'clukr',cls:'bounce'},{id:'garnold',cls:''}],text:'Clukr 和 Garnold 叮叮当当地造起了新机器',dur:2800},
+      {actors:[{id:'clukr',cls:'bounce'},{id:'garnold',cls:'bounce'},{id:'funbot',cls:'hero'}],text:'Fun Bot 冒出一缕烟，冲他们比了个大拇指',hearts:true,dur:3000}
+    ]},
+  {id:'sdo',title:'朋友三人组',badge:'朋友组合',badgeCls:'',icon:'🎺',combo:['simon','durple','oren'],comboTxt:'Simon + Durple + Oren',
+    scenes:[
+      {actors:[{id:'simon',cls:'bounce'},{id:'durple',cls:''},{id:'oren',cls:''}],text:'Simon、Durple 和 Oren 凑在一起合奏',dur:2800},
+      {actors:[{id:'simon',cls:'shy'},{id:'durple',cls:'hero'},{id:'oren',cls:''}],text:'Durple 吹起小号，Simon 吹跑调了——Oren 默默戴上耳机',bubbleOn:0,bubble:'♪♫♪?',dur:3000}
+    ]},
+  {id:'fc',title:'机器人家庭',badge:'家庭组合',badgeCls:'',icon:'🤖',combo:['funbot','computer'],comboTxt:'Fun Bot + 电脑先生',
+    scenes:[
+      {actors:[{id:'funbot',cls:'bounce'},{id:'computer',cls:''}],text:'Fun Bot 和电脑先生围在一起，"滴滴"地聊着天',dur:2800},
+      {actors:[{id:'funbot',cls:'hero'},{id:'computer',cls:'hero'}],text:'屏幕上闪出一张笑脸 :)',hearts:true,dur:2800}
+    ]},
+  {id:'stj',title:'照看者',badge:'温馨日常',badgeCls:'',icon:'🧸',combo:['sky','tunner'],comboTxt:'Sky + Tunner（或 Jevin）',
+    scenes:[
+      {actors:[{id:'tunner',cls:''},{id:'sky',cls:'shy'}],text:'Tunner 递给 Sky 一只泰迪熊',bubbleOn:0,bubble:'给你的。',dur:2800},
+      {actors:[{id:'tunner',cls:'hero'},{id:'sky',cls:'bounce'}],text:'Sky 罕见地笑了一下，紧紧抱住小熊',hearts:true,dur:3000}
+    ]},
+  {id:'bs',title:'学口哨',badge:'搞笑日常',badgeCls:'',icon:'🎵',combo:['brud','simon'],comboTxt:'brud + Simon',
+    scenes:[
+      {actors:[{id:'simon',cls:'hero'},{id:'brud',cls:'shy'}],text:'Simon 吹起口哨，brud 憨憨地跟着学',bubbleOn:1,bubble:'咕…噜？',dur:2800},
+      {actors:[{id:'simon',cls:'shy'},{id:'brud',cls:'bounce'}],text:'Simon 无奈地笑了，brud 把口哨吹成了呼噜声',dur:3000}
+    ]},
+  {id:'finale',title:'全员大合奏',badge:'终章 · 和平年',badgeCls:'',icon:'🌈',combo:[],comboTxt:'点击「全员合奏」按钮',
+    scenes:[
+      {actors:[{id:'black',cls:'hero'}],text:'Black 站到中央，抬起手——',bubbleOn:0,bubble:'合奏，开始。',dur:2600},
+      {actors:[{id:'pinki',cls:'bounce'},{id:'oren',cls:''},{id:'gray',cls:''},{id:'wenda',cls:'shy'},{id:'sun',cls:'hero'}],text:'Pinki & Oren 的甜、Gray & Wenda 的暖，汇进同一段旋律',hearts:true,dur:3200},
+      {actors:[{id:'black',cls:'hero'}],text:'20 位角色的合奏响彻小镇。年年和平，岁岁相伴。 🌈',dur:3400}
+    ]}
+];
+const eggById = id => EGGS.find(e=>e.id===id);
+
+/* ============ 状态 ============ */
+const SLOT_COUNT = 7;
+let slots = Array(SLOT_COUNT).fill(null); // 每项 {roleId, muted}
+let found = new Set(JSON.parse(localStorage.getItem('peaceYearEggs')||'[]'));
+let playedEggs = new Set(); // 当前在场已播过的彩蛋，角色变动时重置
+let soundOn = true;
+let playing = false;
+
+/* ============ 音频合成 ============ */
+let audioCtx=null, master=null, noiseBuf=null, timer=null, step=0, nextTime=0;
+const BPM=100, STEP_DUR=60/BPM/4;
+function initAudio(){
+  if(audioCtx) return;
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  master=audioCtx.createGain(); master.gain.value=0.55; master.connect(audioCtx.destination);
+  const len=audioCtx.sampleRate*0.5; noiseBuf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+  const d=noiseBuf.getChannelData(0); for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+}
+function env(g,t, peak, dur){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);}
+function playVoice(r,t){
+  if(!audioCtx) return;
+  const f=r.freq||440;
+  switch(r.kind){
+    case 'kick':{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+0.18);env(g,t,0.9,0.22);o.connect(g).connect(master);o.start(t);o.stop(t+0.24);break;}
+    case 'snare':{const s=audioCtx.createBufferSource(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=1200;env(g,t,0.5,0.16);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+0.18);break;}
+    case 'hat':case 'shaker':{const s=audioCtx.createBufferSource(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=r.kind==='hat'?7000:4000;env(g,t,r.kind==='hat'?0.22:0.16,0.07);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+0.09);break;}
+    case 'metal':{const s=audioCtx.createBufferSource(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=5200;f.Q.value=8;env(g,t,0.35,0.4);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+0.42);break;}
+    case 'noise':{const s=audioCtx.createBufferSource(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=900;env(g,t,0.28,0.3);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+0.32);break;}
+    case 'boop':{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='square';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*0.6,t+0.14);env(g,t,0.3,0.16);o.connect(g).connect(master);o.start(t);o.stop(t+0.18);break;}
+    case 'bass':{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.value=f;env(g,t,0.5,0.34);o.connect(g).connect(master);o.start(t);o.stop(t+0.36);break;}
+    case 'bell':{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f;env(g,t,0.32,0.5);o.connect(g).connect(master);o.start(t);o.stop(t+0.52);break;}
+    case 'tone':{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.value=f;env(g,t,0.26,0.3);o.connect(g).connect(master);o.start(t);o.stop(t+0.32);break;}
+    case 'voice':{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),lp=audioCtx.createBiquadFilter();o.type='sawtooth';o.frequency.value=f;lp.type='lowpass';lp.frequency.value=1400;env(g,t,0.18,0.28);o.connect(lp).connect(g).connect(master);o.start(t);o.stop(t+0.3);break;}
+  }
+}
+function scheduler(){
+  while(nextTime < audioCtx.currentTime + 0.12){
+    slots.forEach((s,i)=>{if(s&&!s.muted){const r=roleById(s.roleId);if(r&&r.steps.includes(step)){playVoice(r,nextTime);flashSlot(i);}}});
+    nextTime+=STEP_DUR; step=(step+1)%16;
+  }
+}
+function startPlay(){
+  initAudio();
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  if(playing) return;
+  playing=true; step=0; nextTime=audioCtx.currentTime+0.05;
+  timer=setInterval(scheduler,25);
+  document.getElementById('playBtn').textContent='⏸ 暂停'; document.getElementById('playBtn').classList.add('on');
+}
+function stopPlay(){
+  playing=false; clearInterval(timer);
+  document.getElementById('playBtn').textContent='▶ 开始演奏'; document.getElementById('playBtn').classList.remove('on');
+}
+
+/* ============ 渲染 ============ */
+function renderSlots(){
+  const el=document.getElementById('slots'); el.innerHTML='';
+  slots.forEach((s,i)=>{
+    const d=document.createElement('div'); d.className='slot'+(s?' filled':''); d.dataset.i=i;
+    if(s){
+      const r=roleById(s.roleId);
+      d.innerHTML=`<img src="角色图片/${r.img}" alt="${r.name}"><div class="sname">${r.name}</div><button class="mute">${s.muted?'🔇':'🔊'}</button>`;
+      d.querySelector('.mute').onclick=e=>{e.stopPropagation();s.muted=!s.muted;renderSlots();};
+    }else{
+      d.innerHTML='<div class="placeholder">👤</div><div class="placeholder-txt">音轨 '+(i+1)+'</div>';
+    }
+    d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('dragover');});
+    d.addEventListener('dragleave',()=>d.classList.remove('dragover'));
+    d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('dragover');const id=e.dataTransfer.getData('text/plain');if(roleById(id)){slots[i]={roleId:id,muted:false};onSlotsChanged();}});
+    el.appendChild(d);
+  });
+}
+function flashSlot(i){
+  const d=document.querySelectorAll('.slot')[i]; if(!d) return;
+  d.classList.add('playing'); setTimeout(()=>d.classList.remove('playing'),110);
+}
+function renderPool(){
+  const area=document.getElementById('poolArea'); area.innerHTML='';
+  Object.keys(CATS).forEach(cat=>{
+    const title=document.createElement('div'); title.className='sect-title';
+    title.innerHTML=`<i style="background:${CATS[cat].color}"></i>${CATS[cat].name}`;
+    area.appendChild(title);
+    const pool=document.createElement('div'); pool.className='pool';
+    ROLES.filter(r=>r.cat===cat).forEach(r=>{
+      const used=slots.some(s=>s&&s.roleId===r.id);
+      const c=document.createElement('div'); c.className='char'+(used?' used':''); c.draggable=!used;
+      c.innerHTML=`<div class="thumb"><img src="角色图片/${r.img}" alt="${r.name}"></div><div class="lbl">${r.name}</div>`;
+      c.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',r.id);c.classList.add('dragging');});
+      c.addEventListener('dragend',()=>c.classList.remove('dragging'));
+      c.addEventListener('click',()=>{const empty=slots.findIndex(s=>!s);if(empty>=0){slots[empty]={roleId:r.id,muted:false};onSlotsChanged();}});
+      pool.appendChild(c);
+    });
+    area.appendChild(pool);
+  });
+}
+function renderAll(){renderSlots();renderPool();}
+
+/* ============ 彩蛋触发 ============ */
+function onSlotsChanged(){
+  renderAll();
+  const active=slots.filter(s=>s).map(s=>s.roleId);
+  // 检查组合彩蛋
+  EGGS.filter(e=>e.combo.length>0).forEach(e=>{
+    const match=e.combo.every(id=>active.includes(id));
+    if(match && !playedEggs.has(e.id)){playedEggs.add(e.id);setTimeout(()=>playEgg(e),260);}
+    if(!match) playedEggs.delete(e.id);
+  });
+}
+function updateEggCount(){
+  const n=found.size;
+  document.getElementById('eggCount').textContent=n+'/'+EGGS.length;
+  document.getElementById('tipCount').textContent=n;
+  renderBook();
+}
+function renderBook(){
+  const g=document.getElementById('eggGrid'); g.innerHTML='';
+  EGGS.forEach(e=>{
+    const got=found.has(e.id);
+    const d=document.createElement('div'); d.className='egg'+(got?' got':'');
+    d.innerHTML=`<div class="icon">${got?e.icon:'❔'}</div><h4>${got?e.title:'未解锁'}</h4><p>${got?'已收录进图鉴':'凑齐组合、看完动画后解锁'}</p><div class="combo">${got?e.comboTxt:'???'}</div>`;
+    g.appendChild(d);
+  });
+}
+
+/* ============ 彩蛋动画播放 ============ */
+let eggTimer=null, heartTimer=null;
+let currentEggId=null;
+function playEgg(egg){
+  currentEggId=egg.id;
+  const box=document.getElementById('sceneBox');
+  const badge=document.getElementById('sceneBadge');
+  badge.textContent=egg.badge; badge.className='badge '+egg.badgeCls;
+  const overlay=document.getElementById('overlay'); overlay.classList.add('show');
+  const dots=document.getElementById('sceneDots');
+  dots.innerHTML=egg.scenes.map(()=>'<i></i>').join('');
+  let idx=0;
+  const showScene=()=>{
+    clearTimeout(eggTimer); clearInterval(heartTimer);
+    if(idx>=egg.scenes.length){closeEgg(egg);return;}
+    const sc=egg.scenes[idx];
+    [...dots.children].forEach((d,i)=>d.className=i===idx?'active':'');
+    const actors=document.getElementById('sceneActors'); actors.innerHTML='';
+    sc.actors.forEach((a,i)=>{
+      const wrap=document.createElement('div'); wrap.className='actor '+a.cls;
+      wrap.innerHTML=`<img src="角色图片/${roleById(a.id).img}" alt="">`;
+      if(sc.bubbleOn===i){const b=document.createElement('div');b.className='bubble';b.textContent=sc.bubble||'…';wrap.appendChild(b);}
+      actors.appendChild(wrap);
+    });
+    document.getElementById('sceneCaption').innerHTML=sc.text.replace(/([^：。]+：)/,'<span class="who">$1</span>');
+    if(sc.hearts){heartTimer=setInterval(()=>spawnHeart(actors),380);}
+    eggTimer=setTimeout(()=>{idx++;showScene();},sc.dur||2600);
+  };
+  showScene();
+}
+function spawnHeart(container){
+  const h=document.createElement('div'); h.className='heart'; h.textContent=['💗','💕','✨','💖'][Math.floor(Math.random()*4)];
+  h.style.left=(30+Math.random()*40)+'%'; h.style.bottom='20%'; container.appendChild(h);
+  setTimeout(()=>h.remove(),1600);
+}
+function closeEgg(egg){
+  clearTimeout(eggTimer); clearInterval(heartTimer);
+  document.getElementById('overlay').classList.remove('show');
+  if(egg && !found.has(egg.id)){
+    found.add(egg.id); localStorage.setItem('peaceYearEggs',JSON.stringify([...found]));
+    updateEggCount(); toast('🎉 发现新彩蛋：'+egg.title);
+  }
+}
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ============ 事件绑定 ============ */
+document.getElementById('playBtn').onclick=()=>{playing?stopPlay():startPlay();};
+document.getElementById('soundBtn').onclick=e=>{
+  soundOn=!soundOn; if(master) master.gain.value=soundOn?0.55:0;
+  e.target.textContent=soundOn?'🔊 音效开':'🔇 音效关'; e.target.classList.toggle('on',!soundOn);
+};
+document.getElementById('clearBtn').onclick=()=>{slots=Array(SLOT_COUNT).fill(null);playedEggs.clear();renderAll();stopPlay();};
+document.getElementById('bookBtn').onclick=()=>{renderBook();document.getElementById('book').classList.add('show');};
+document.getElementById('closeBook').onclick=()=>document.getElementById('book').classList.remove('show');
+document.getElementById('finaleBtn').onclick=()=>{startPlay();playEgg(eggById('finale'));};
+document.getElementById('skipBtn').onclick=()=>closeEgg(eggById(currentEggId));
+
+/* ============ 初始化 ============ */
+renderAll(); updateEggCount();
+</script>
+</body>
+</html>
