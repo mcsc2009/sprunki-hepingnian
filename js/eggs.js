@@ -41,7 +41,7 @@ const Eggs = (() => {
       sc.actors.forEach((a, i) => {
         const wrap = document.createElement('div');
         wrap.className = 'actor ' + (a.cls || '');
-        wrap.innerHTML = `<img src="角色图片/${roleById(a.id).img}" alt="">`;
+        wrap.appendChild(loadImg(`角色图片/${roleById(a.id).img}`, '', im => { im.style.opacity = '.3'; }));
         if (sc.bubbleOn === i) {
           const b = document.createElement('div');
           b.className = 'bubble'; b.textContent = sc.bubble || '…';

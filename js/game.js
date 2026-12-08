@@ -8,6 +8,8 @@ const playedEggs = new Set();              // 当前在场已播过的彩蛋（�
 
 const $ = id => document.getElementById(id);
 
+/* loadImg() 定义在 data.js（所有模块共用） */
+
 /* ---------- 渲染舞台上的 7 个音轨位 ---------- */
 function renderSlots() {
   const el = $('slots');
@@ -18,11 +20,26 @@ function renderSlots() {
     d.dataset.i = i;
     if (s) {
       const r = roleById(s.roleId);
-      d.innerHTML = `
-        <div class="slot-avatar"><img src="角色图片/${r.img}" alt="${r.name}"></div>
-        <div class="slot-name">${r.name}</div>
-        <div class="slot-remove" title="移除">✕</div>`;
-      d.querySelector('.slot-remove').onclick = e => {
+      const av = document.createElement('div');
+      av.className = 'slot-avatar';
+      av.appendChild(loadImg(`角色图片/${r.img}`, r.name, im => {
+        im.replaceWith(Object.assign(document.createElement('div'), {
+          className: 'slot-avatar',
+          textContent: '🖼',
+          style: 'display:flex;align-items:center;justify-content:center;font-size:52px;opacity:.4'
+        }));
+      }));
+      d.appendChild(av);
+      const nm = document.createElement('div');
+      nm.className = 'slot-name';
+      nm.textContent = r.name;
+      d.appendChild(nm);
+      const rm = document.createElement('div');
+      rm.className = 'slot-remove';
+      rm.title = '移除';
+      rm.textContent = '✕';
+      d.appendChild(rm);
+      rm.onclick = e => {
         e.stopPropagation();
         slots[i] = null;
         onSlotsChanged();
@@ -59,7 +76,9 @@ function renderPool() {
       el.className = 'icon' + (used ? ' used' : '');
       el.draggable = !used;
       el.title = r.name + '（' + r.cn + '）';
-      el.innerHTML = `<img src="角色图片/${r.img}" alt="${r.name}">`;
+      el.appendChild(loadImg(`角色图片/${r.img}`, r.name, im => {
+        im.style.opacity = '.25';
+      }));
       el.addEventListener('dragstart', e => {
         e.dataTransfer.setData('text/plain', r.id);
         el.classList.add('dragging');

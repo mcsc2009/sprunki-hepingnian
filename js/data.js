@@ -112,3 +112,17 @@ const EGGS = [
 ];
 
 const eggById = id => EGGS.find(e => e.id === id);
+
+/* ---------- 通用：图片加载（失败自动重试，弱网更稳） ---------- */
+function loadImg(src, alt, onFail) {
+  const img = document.createElement('img');
+  img.alt = alt || '';
+  let tries = 0;
+  const tryLoad = () => { img.src = `${src}${tries ? `?r=${tries}` : ''}`; };
+  img.onerror = () => {
+    if (tries < 3) { tries++; setTimeout(tryLoad, 400 * tries); }
+    else if (onFail) onFail(img);
+  };
+  tryLoad();
+  return img;
+}
